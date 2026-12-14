@@ -1,0 +1,27 @@
+Version 1.3: workspace separation and appearance menu
+test_crc (test_engine.Tests.test_crc) ... ok
+test_decode (test_engine.Tests.test_decode) ... ok
+test_explore (test_engine.Tests.test_explore) ... ok
+test_monitor (test_engine.Tests.test_monitor) ... ok
+test_read (test_engine.Tests.test_read) ... ok
+test_scan (test_engine.Tests.test_scan) ... ok
+test_scan_cancel (test_engine.Tests.test_scan_cancel) ... ok
+test_all_functions (test_write.WriteTests.test_all_functions) ... ok
+test_cancel (test_write.WriteTests.test_cancel) ... ok
+test_exception (test_write.WriteTests.test_exception) ... ok
+test_mismatch (test_write.WriteTests.test_mismatch) ... ok
+test_no_verify (test_write.WriteTests.test_no_verify) ... ok
+test_parse (test_write.WriteTests.test_parse) ... ok
+test_roundtrip (test_write.WriteTests.test_roundtrip) ... ok
+test_timeout_no_retry (test_write.WriteTests.test_timeout_no_retry) ... ok
+test_validation (test_write.WriteTests.test_validation) ... ok
+test_contrast (test_appearance.AppearanceTests.test_contrast) ... ok
+test_invalid_fallback (test_appearance.AppearanceTests.test_invalid_fallback) ... ok
+test_validation (test_appearance.AppearanceTests.test_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.010s
+
+OK
+Python syntax compilation: PASS
+GUI workspace navigation, theme switching and persistence: not runtime-tested (PySide6 and pyqtgraph unavailable).
