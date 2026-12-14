@@ -9,7 +9,7 @@ from appearance import ACCENTS, DEFAULT_ACCENT, valid_color, accent_theme
 
 class Window(W.QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle('Modbus Studio Professional 1.3'); self.resize(1250,850)
+        super().__init__(); self.setWindowTitle('Modbus Studio Professional 1.3.1'); self.resize(1250,850)
         self.events=queue.Queue(maxsize=20000); self.stop_event=threading.Event(); self.worker=None; self.tables={}; self.profile_fields={}; self.samples=deque(maxlen=2000); self.t0=None; self.logfile=None; self.logwriter=None
         root=W.QWidget(); self.setCentralWidget(root); layout=W.QVBoxLayout(root)
         self.title_label=W.QLabel('MODBUS STUDIO  /  PROFESSIONAL'); self.title_label.setObjectName('brandTitle'); layout.addWidget(self.title_label)
@@ -162,7 +162,7 @@ class Window(W.QMainWindow):
             self.start(E.write_operation,cfg,a,'write',False)
         except Exception as e:self.fail(e)
     def make_help(self):
-        l=self.page('Help','Modbus Studio Professional 1.3 • Read/write engineering toolkit'); t=W.QTextBrowser();t.setPlainText('WORKSPACES\nScanner & Analysis contains Device scanner, Register explorer and Bus analyzer. Read & Write contains Live monitor / logger and Write editor. Appearance in the menu bar controls Light/Dark and highlight color.\n\nSTART\nSelect RTU or TCP, configure the connection and use Device scanner. Double-click a responding unit to copy its settings to the connection and register/monitor tabs. Double-click a register to select it in the monitor.\n\nADDRESSES\nAll addresses are zero-based. FC03: 40001 → 0. FC04: 30001 → 0. Always check the device manual.\n\nSAFE OPERATION\nNever run an active RTU scan on a bus with an existing master. Write editor supports FC05/06/15/16; confirm target and raw values. Read-back is optional. Passive capture needs a physically receive-only adapter and does not guarantee frame timing.\n\nDATA\nByte order swaps bytes within each word; word order reverses the word sequence. FC01/02 are decoded as 0 or 1. CSV/XLSX exports contain the displayed rows only; persistent monitor CSV includes every handled sample. Tables retain the newest 5000 rows; graph retains the newest 2000 valid points.\n\nAUTO SCAN\nSettings are tested exhaustively for the selected probe and unit range; devices that do not respond to that probe can be missed. Scan duration depends on timeout and candidate count.');l.addWidget(t)
+        l=self.page('Help','Modbus Studio Professional 1.3.1 • Read/write engineering toolkit'); t=W.QTextBrowser();t.setPlainText('WORKSPACES\nScanner & Analysis contains Device scanner, Register explorer and Bus analyzer. Read & Write contains Live monitor / logger and Write editor. Appearance in the menu bar controls Light/Dark and highlight color.\n\nSTART\nSelect RTU or TCP, configure the connection and use Device scanner. Double-click a responding unit to copy its settings to the connection and register/monitor tabs. Double-click a register to select it in the monitor.\n\nADDRESSES\nAll addresses are zero-based. FC03: 40001 → 0. FC04: 30001 → 0. Always check the device manual.\n\nSAFE OPERATION\nNever run an active RTU scan on a bus with an existing master. Write editor supports FC05/06/15/16; confirm target and raw values. Read-back is optional. Passive capture needs a physically receive-only adapter and does not guarantee frame timing.\n\nDATA\nByte order swaps bytes within each word; word order reverses the word sequence. FC01/02 are decoded as 0 or 1. CSV/XLSX exports contain the displayed rows only; persistent monitor CSV includes every handled sample. Tables retain the newest 5000 rows; graph retains the newest 2000 valid points.\n\nAUTO SCAN\nSettings are tested exhaustively for the selected probe and unit range; devices that do not respond to that probe can be missed. Scan duration depends on timeout and candidate count.');l.addWidget(t)
     def refresh_ports(self):
         old=self.port.currentText();self.port.clear();self.port.addItems([x.device for x in list_ports.comports()]);self.port.setCurrentText(old or (self.port.itemText(0) if self.port.count() else 'COM3'))
     def mode_changed(self,*_):
@@ -236,7 +236,7 @@ class Window(W.QMainWindow):
                     if self.logwriter:
                         try:self.logwriter.writerow(val);self.logfile.flush()
                         except OSError as e:self.stop_event.set();error=f'Log write failed: {e}';self.logwriter=None
-                    self.value_label.setText(f'{val[5]:.9g}' if val[5] is not None else val[4])
+                    self.value_label.setText(str(val[5]) if isinstance(val[5],int) else f'{val[5]:.9g}' if val[5] is not None else val[4])
                     if val[5] is not None and math.isfinite(val[5]):
                         now=time.monotonic();self.t0=now if self.t0 is None else self.t0;self.samples.append((now-self.t0,val[5]));redraw=True
             elif key=='progress': self.progress.setRange(0,val[1]);self.progress.setValue(val[0]);self.status.setText(val[2])
@@ -327,4 +327,15 @@ def theme_stylesheet(c):
     """
 
 if __name__=='__main__':
-    app=W.QApplication(sys.argv);app.setStyle('Fusion');window=Window();window.show();sys.exit(app.exec())
+    smoke='--smoke-test' in sys.argv
+    app=W.QApplication([a for a in sys.argv if a!='--smoke-test']);app.setStyle('Fusion')
+    if smoke:
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            C.QSettings.setDefaultFormat(C.QSettings.Format.IniFormat)
+            C.QSettings.setPath(C.QSettings.Format.IniFormat,C.QSettings.Scope.UserScope,folder)
+            window=Window();window.show()
+            window.set_theme('Light');window.set_accent('#2563eb')
+            window.select_page('Write editor');window.set_theme('Dark')
+            C.QTimer.singleShot(150,app.quit);sys.exit(app.exec())
+    window=Window();window.show();sys.exit(app.exec())

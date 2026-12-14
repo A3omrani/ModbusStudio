@@ -98,7 +98,9 @@ def monitor(cfg,args,emit,stop,factory=make_client):
         while not stop.is_set():
             t=time.monotonic(); status,vals,detail=read(c,fc,args['unit'],args['address'],count)
             value=None
-            if status=='OK': value=(int(vals[0]) if fc<3 else decode(vals,kind,args['byte'],args['word']))*args['scale']+args['offset']
+            if status=='OK':
+                raw=int(vals[0]) if fc<3 else decode(vals,kind,args['byte'],args['word'])
+                value=raw if args['scale']==1 and args['offset']==0 else raw*args['scale']+args['offset']
             emit('sample',(stamp(),args['unit'],fc,args['address'],status,value,' '.join(f'{int(v):04X}' for v in vals),detail))
             if args.get('once'): break
             if stop.wait(max(0,args['interval']-(time.monotonic()-t))): break
@@ -164,6 +166,16 @@ def validate_write(fc,unit,address,values):
         if any(type(v) is not bool for v in values): raise ValueError('Coils must be boolean')
     elif any(type(v) is not int or not 0<=v<=65535 for v in values): raise ValueError('Registers must be 0–65535')
 
+def valid_write_ack(response,fc,unit,address,values):
+    """Validate the actual PyModbus 3.11.3 response fields."""
+    if (getattr(response,'function_code',None)!=fc or
+        getattr(response,'dev_id',None)!=unit or
+        getattr(response,'address',None)!=address):
+        return False
+    if fc==5: return getattr(response,'bits',None)==values
+    if fc==6: return getattr(response,'registers',None)==values
+    return getattr(response,'count',None)==len(values)
+
 def write_operation(cfg,args,emit,stop,factory=make_client):
     fc,unit,address,values=(args[k] for k in ('fc','unit','address','values'))
     validate_write(fc,unit,address,values)
@@ -177,12 +189,14 @@ def write_operation(cfg,args,emit,stop,factory=make_client):
         if not c.connect(): record('Not sent','Cannot open connection');return
         if stop.is_set(): record('Not sent','Cancelled');return
         try:
-            r=getattr(c,WRITE_FUNCTIONS[fc])(address,values[0] if fc in (5,6) else values,device_id=unit)
+            r=getattr(c,WRITE_FUNCTIONS[fc])(address,values[0] if fc in (5,6) else list(values),device_id=unit)
             if r is None or r.isError():
                 code=getattr(r,'exception_code',None)
                 record('Device exception' if code is not None else 'Unconfirmed',f'Modbus exception {code}; verify device state' if code is not None else 'No valid acknowledgement; write may have taken effect. Read before retrying.');return
         except Exception as exc:
             record('Unconfirmed',f'{exc}; write may have taken effect. Read before retrying.');return
+        if not valid_write_ack(r,fc,unit,address,values):
+            record('Unconfirmed','Response does not match requested unit, function, address or value/count. Read device state before retrying.');return
         if not args.get('verify',True) or stop.is_set():
             record('Acknowledged','Read-back disabled or cancelled');return
         try:

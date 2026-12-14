@@ -8,10 +8,13 @@ class Fake:
     def connect(self):return True
     def close(self):self.closed=True
     def put(self,fc,address,value,device_id):
-        self.calls.append((fc,address,value,device_id));self.vals=value if isinstance(value,list) else [value]
+        self.calls.append((fc,address,list(value) if isinstance(value,list) else value,device_id));self.vals=list(value) if isinstance(value,list) else [value]
         if self.mode=='timeout':return None
         if self.mode=='exception':return Reply(code=2)
-        return Reply()
+        r=Reply(self.vals);r.function_code=fc;r.dev_id=device_id;r.address=address;r.count=len(self.vals)
+        if self.mode=='bad_ack':r.address+=1
+        if self.mode=='pad_coils' and isinstance(value,list): value.extend([False]*6)
+        return r
     def write_coil(self,a,v,*,device_id):return self.put(5,a,v,device_id)
     def write_register(self,a,v,*,device_id):return self.put(6,a,v,device_id)
     def write_coils(self,a,v,*,device_id):return self.put(15,a,v,device_id)
@@ -48,3 +51,21 @@ class WriteTests(unittest.TestCase):
         c,rows=self.run_write(6,[3],verify=False);self.assertEqual(rows[0][6],'Acknowledged')
     def test_cancel(self):
         c,rows=self.run_write(6,[3],stopped=True);self.assertEqual(c.calls,[]);self.assertEqual(rows,[])
+
+    def test_bad_ack(self):
+        c,rows=self.run_write(6,[3],'bad_ack');self.assertEqual(rows[0][6],'Unconfirmed');self.assertEqual(len(c.calls),1)
+    def test_coil_padding_does_not_change_requested_values(self):
+        values=[True,False]
+        c,rows=self.run_write(15,values,'pad_coils');self.assertEqual(values,[True,False]);self.assertEqual(rows[0][6],'Verified')
+
+    def test_actual_pymodbus_response_types(self):
+        from pymodbus.pdu.bit_message import WriteSingleCoilResponse, WriteMultipleCoilsResponse
+        from pymodbus.pdu.register_message import WriteSingleRegisterResponse, WriteMultipleRegistersResponse
+        for fc,values,reply in [
+            (5,[True],WriteSingleCoilResponse(dev_id=1,address=12,bits=[True])),
+            (6,[42],WriteSingleRegisterResponse(dev_id=1,address=12,registers=[42])),
+            (15,[True,False],WriteMultipleCoilsResponse(dev_id=1,address=12,count=2)),
+            (16,[1,2],WriteMultipleRegistersResponse(dev_id=1,address=12,count=2))]:
+            self.assertTrue(e.valid_write_ack(reply,fc,1,12,values))
+            self.assertFalse(e.valid_write_ack(reply,fc,2,12,values))
+            self.assertFalse(e.valid_write_ack(reply,fc,1,13,values))

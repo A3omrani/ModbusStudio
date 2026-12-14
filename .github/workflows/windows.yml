@@ -30,6 +30,14 @@ jobs:
         run: |
           if (!(Test-Path "dist/ModbusStudio.exe")) { throw "Executable not found" }
           if ((Get-Item "dist/ModbusStudio.exe").Length -le 0) { throw "Executable is empty" }
+      - name: Smoke test packaged application
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $p = Start-Process -FilePath "dist/ModbusStudio.exe" -ArgumentList "--smoke-test" -PassThru
+          if (!$p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "GUI smoke test timed out" }
+          if ($p.ExitCode -ne 0) { throw "GUI smoke test failed: $($p.ExitCode)" }
       - uses: actions/upload-artifact@v4
         with:
           name: ModbusStudio-Windows
