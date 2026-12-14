@@ -63,3 +63,10 @@ Every push or pull request to main runs offline unit tests and builds a Windows 
 
 ## Reliability improvements (1.3.1)
 Write acknowledgements are checked against the requested unit, function, address and value/count before reporting success. FC15 sends a copy of the coil list so library padding cannot mutate the values used for verification. Unscaled integer readings retain full integer precision in the table and value label; plotting remains floating-point. Packaged GUI startup and theme switching are included in the Windows workflow; real hardware is not tested by CI.
+
+<!-- ui-design-concept -->
+## UI design concept (illustration)
+
+![AI-generated design concept, not an actual screenshot](docs/design-concepts/ui-concept.png)
+
+This is an AI-generated design exploration with illustrative data and possible future features, not a screenshot or evidence of live testing. See the documentation above for current capabilities and limitations.
