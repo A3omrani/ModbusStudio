@@ -7,7 +7,7 @@
 - The **Appearance** menu in the top menu bar offers Light mode, Dark mode, Highlight color (eight presets or Custom color), and Reset appearance. Theme and accent are saved independently via QSettings. Color selection updates tab highlights, menu/table selections, focus outlines, progress, and chart; foreground shades are adjusted for readability. No extra dependencies.
 - Double-click a device to open Register explorer; double-click a register to switch to Read & Write / Live monitor.
 
-Read/write Python desktop toolkit for authorized Modbus diagnostics. English interface. Source distribution (not a precompiled EXE).
+Read/write Python desktop toolkit for authorized Modbus diagnostics. English interface. Source and automated Windows executable builds.
 
 ## Windows (64-bit Python 3.12 recommended)
 Extract the ZIP, open PowerShell in its folder, and run:
@@ -26,7 +26,7 @@ Alternatively double-click `install.bat`, then `start.bat`. No activation requir
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name ModbusStudioPro --collect-submodules pymodbus main.py
 ```
 
-Expected output: `dist\ModbusStudioPro.exe`. Build on the target OS; the Windows build has not been tested here.
+Expected output: `dist\ModbusStudioPro.exe`. Build on the target OS. Refer to GitHub Actions for the latest build result.
 
 ## Linux
 Use Python 3.11 or 3.12, a desktop environment, Qt system libraries, and serial port permissions (often dialout group; log out and back in after changes).
@@ -55,3 +55,8 @@ Use an isolated test device or an authorized test network. Do not send active re
 
 ## Write editor
 Select the correct connection, Unit ID and zero-based address. FC05 writes one coil; FC06 writes one 16-bit word; FC15 writes multiple coils; FC16 writes multiple registers. Enter comma-separated values, decimal or 0xHEX for integer types, decimal for float types, or ON/OFF/0/1 for coils. Use FC16 for 32/64-bit types; byte/word order applies to each typed value. Raw HEX preview shows what will be transmitted. Values are raw (no scaling). The write log retains displayed outcomes and can export CSV/XLSX. Read-back is optional because some writable registers are write-only or self-clearing; a matched read-back does not certify physical equipment behavior. Changing serial settings can prevent immediate verification. No automatic write retry or unit-zero broadcast.
+
+## Automated builds and releases
+[Windows builds](https://github.com/A3omrani/ModbusStudio/actions/workflows/windows.yml) · [Downloads](https://github.com/A3omrani/ModbusStudio/releases)
+
+Every push or pull request to main runs offline unit tests and builds a Windows executable. Successful main builds publish a release for the version in `VERSION` if it does not already exist. Existing releases are never replaced automatically. Update VERSION and CHANGELOG.md together for each future release. SHA256SUMS.txt is included with releases. Builds are unsigned; tests do not establish live network or hardware compatibility.
